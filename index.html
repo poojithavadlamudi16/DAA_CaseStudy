@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRYO-DRIFT // Zero-G Salvage</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: #0b1120;
+      --panel-light: #131c31;
+      --border: #1e293b;
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.15);
+      --amber: #f59e0b;
+      --danger: #ff2a5f;
+      --emerald: #00ff9d;
+      --text: #e2e8f0;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Consolas', 'Courier New', monospace; }
+
+    body {
+      background: radial-gradient(circle at top, #0f172a 0%, var(--bg) 75%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .cockpit {
+      display: grid;
+      grid-template-columns: auto 380px;
+      gap: 20px;
+      max-width: 1180px;
+      width: 100%;
+    }
+
+    @media (max-width: 900px) {
+      .cockpit { grid-template-columns: 1fr; }
+    }
+
+    .viewport-frame {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.08);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      transition: box-shadow 0.2s;
+    }
+
+    .viewport-frame.damage-flash {
+      box-shadow: 0 0 40px rgba(255, 42, 95, 0.65);
+      border-color: var(--danger);
+    }
+
+    .top-hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .title-block h1 {
+      font-size: 1.5rem;
+      color: var(--cyan);
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+    }
+
+    .title-block p {
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .telemetry {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong { color: var(--cyan); font-size: 0.95rem; }
+    .stat-pill.cores strong { color: var(--emerald); }
+    .stat-pill.fuel.low strong { color: var(--danger); }
+
+    .hearts {
+      letter-spacing: 2px;
+      font-size: 1.05rem;
+    }
+    .heart-full { color: var(--danger); text-shadow: 0 0 8px rgba(255, 42, 95, 0.6); }
+    .heart-broken { color: #334155; }
+
+    .story-box {
+      width: 100%;
+      background: rgba(0, 240, 255, 0.05);
+      border-left: 3px solid var(--cyan);
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .story-box span {
+      color: var(--cyan);
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    canvas {
+      background: #060b19;
+      border: 2px solid #1e3a5f;
+      border-radius: 6px;
+      box-shadow: inset 0 0 25px rgba(0, 240, 255, 0.12);
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .icon-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Right Console */
+    .console {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .module {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+    }
+
+    .module h2 {
+      font-size: 0.82rem;
+      color: var(--cyan);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .sector-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    button, select {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-dim);
+    }
+
+    button.active-sector {
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      font-weight: bold;
+    }
+
+    button.execute-btn {
+      background: var(--cyan);
+      color: #050811;
+      font-weight: bold;
+      border: none;
+      letter-spacing: 1px;
+    }
+
+    button.execute-btn:hover {
+      background: #38f6ff;
+    }
+
+    .thruster-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 50px);
+      gap: 6px;
+      justify-content: center;
+      margin: 6px 0;
+    }
+
+    .thruster-grid button {
+      height: 46px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--cyan);
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .diag-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 5px;
+    }
+
+    .diag-cell label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .diag-cell value {
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--amber);
+    }
+
+    .alert-banner {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: bold;
+      display: none;
+    }
+    .alert-banner.win {
+      display: block;
+      background: rgba(0, 255, 157, 0.12);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+    }
+    .alert-banner.warn {
+      display: block;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+    }
+    .alert-banner.lose {
+      display: block;
+      background: rgba(255, 42, 95, 0.15);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+
+<div class="cockpit">
+  <!-- Left: Viewport -->
+  <div class="viewport-frame" id="viewportFrame">
+    <div class="top-hud">
+      <div class="title-block">
+        <h1>CRYO-DRIFT</h1>
+        <p>ZERO-G SALVAGE SIMULATOR</p>
+      </div>
+      <div class="telemetry">
+        <div class="stat-pill">HULL: <span class="hearts" id="hullHearts">♥♥♥</span></div>
+        <div class="stat-pill fuel" id="fuelPill">FUEL: <strong id="fuelCount">14/14</strong></div>
+        <div class="stat-pill cores">CORES: <strong id="gemCount">0/0</strong></div>
+      </div>
+    </div>
+
+    <div class="story-box" id="storyLog"></div>
+
+    <div id="statusBanner" class="alert-banner"></div>
+
+    <canvas id="gameCanvas" width="480" height="480"></canvas>
+
+    <div class="legend">
+      <div class="legend-item"><span class="icon-dot" style="background:#00f0ff"></span> Escape Pod</div>
+      <div class="legend-item"><span class="icon-dot" style="background:#00ff9d"></span> Reactor Core</div>
+      <div class="legend-item"><span class="icon-dot" style="background:#ff2a5f"></span> Plasma Mine (-1 ♥)</div>
+      <div class="legend-item"><span class="icon-dot" style="border:2px solid #f59e0b"></span> Mag-Dock (Stop)</div>
+      <div class="legend-item"><span class="icon-dot" style="background:#334155; border-radius:2px"></span> Hull Bulkhead</div>
+    </div>
+  </div>
+
+  <!-- Right: Ship Systems -->
+  <div class="console">
+    <!-- Sector Selector -->
+    <div class="module">
+      <h2><span>01 // Station Sectors</span> <span>DECKS</span></h2>
+      <div class="sector-buttons">
+        <button id="btn-small" class="active-sector" onclick="loadMission('small')">AUX BAY<br><small>6×6 Grid</small></button>
+        <button id="btn-medium" onclick="loadMission('medium')">CARGO DECK<br><small>9×9 Grid</small></button>
+        <button id="btn-large" onclick="loadMission('large')">REACTOR<br><small>14×14 Grid</small></button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button style="flex:1" onclick="resetMission()">↺ Reboot Sector</button>
+        <button style="flex:1" onclick="undoImpulse()">↶ Rewind Impulse</button>
+      </div>
+    </div>
+
+    <!-- Manual Thrusters -->
+    <div class="module">
+      <h2><span>02 // Impulse Thrusters</span> <span>8-AXIS</span></h2>
+      <div class="thruster-grid">
+        <button onclick="fireThruster(-1, -1)" title="Q">↖</button>
+        <button onclick="fireThruster(-1,  0)" title="W / ↑">↑</button>
+        <button onclick="fireThruster(-1,  1)" title="E">↗</button>
+        <button onclick="fireThruster( 0, -1)" title="A / ←">←</button>
+        <button disabled style="opacity:0.25; color:var(--muted)">POD</button>
+        <button onclick="fireThruster( 0,  1)" title="D / →">→</button>
+        <button onclick="fireThruster( 1, -1)" title="Z">↙</button>
+        <button onclick="fireThruster( 1,  0)" title="S / ↓">↓</button>
+        <button onclick="fireThruster( 1,  1)" title="X">↘</button>
+      </div>
+      <p style="font-size:0.74rem; color:var(--muted); text-align:center; margin-top:4px;">
+        Keys: Q W E / A D / Z S X or Arrow Keys
+      </p>
+    </div>
+
+    <!-- Navigation Solver -->
+    <div class="module">
+      <h2><span>03 // Navigation Solver</span> <span>PATHFINDER</span></h2>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <select id="algoSelect" style="flex:1">
+          <option value="backtracking">Backtracking</option>
+          <option value="bnb">Branch & Bound</option>
+          <option value="dp">Dynamic Programming</option>
+
